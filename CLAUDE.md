@@ -22,7 +22,7 @@ Package manager is pnpm 12 (CI pins 12.23.0 through `pnpm/setup`, which installs
 
 - All dependencies are pinned to exact versions (no `^`/`~`), except the `rollup` peer range.
 - `pnpm-workspace.yaml` enforces supply-chain rules: `minimumReleaseAge: 2880` (pnpm refuses versions published less than 2 days ago), `blockExoticSubdeps`, and `trustPolicy: no-downgrade`. An install failing on a fresh version is expected; pick an older one rather than loosening these settings.
-- Dependabot opens daily update PRs. Two majors are deliberately held back (see `.github/dependabot.yml`): `magic-string` (newer majors are ESM-only and need Node ≥ 22) and `eslint` (v9 needs a migration to flat config; the repo still uses `.eslintrc`). Don't upgrade those as part of unrelated work.
+- Dependabot opens daily update PRs. Three majors are deliberately held back (see `.github/dependabot.yml`): `magic-string` (newer majors are ESM-only and need Node ≥ 22), `@babel/*` (Babel 8 is ESM-only and needs Node `^22.18.0 || >=24.11.0`, while CI still tests Node 18–21 and 23; wait for Rollup 5 to drop them), and `eslint` (v9 needs a migration to flat config; the repo still uses `.eslintrc`). Don't upgrade those as part of unrelated work.
 
 ## Architecture
 

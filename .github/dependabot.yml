@@ -53,3 +53,7 @@ updates:
     # Did not have time to upgrade yet.
     - dependency-name: eslint
       update-types: ["version-update:semver-major"]
+    # babel@8 is esm only and requires node ^22.18.0 || >= 24.11.0, but CI still tests
+    # node 18 to 21 and 23 (supported by rollup 4): ignore major until rollup@5 is released.
+    - dependency-name: "@babel/*"
+      update-types: ["version-update:semver-major"]
