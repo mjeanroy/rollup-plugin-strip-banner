@@ -57,7 +57,7 @@
     "gulp-strip-banner": "0.0.2",
     "jasmine": "7.0.0",
     "jasmine-core": "7.0.2",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "rimraf": "6.1.4",
     "rollup": "4.69.3",
     "tmp": "0.2.7",
