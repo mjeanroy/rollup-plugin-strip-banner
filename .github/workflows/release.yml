@@ -1,0 +1,104 @@
+##
+# The MIT License (MIT)
+#
+# Copyright (c) 2016-2026 Mickael Jeanroy
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+# THE SOFTWARE.
+##
+
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run"
+        required: true
+        type: boolean
+        default: true
+      version:
+        description: "Release version"
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/heads/release/')
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: Checkout
+        with:
+          persist-credentials: true
+          allow-unsafe-pr-checkout: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        name: Set up NodeJS
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+        name: Set up PNPM
+        with:
+          version: 12.23.0
+          node-version-file: false
+          install: false
+          cache: false
+      - name: Install
+        run: pnpm install
+      - name: Test
+        run: pnpm test
+      - uses: photostructure/git-ssh-signing-action@abd2a642ab7d704f66193472b47c72375d85a0c1 # v2.0.1
+        name: Setup git sign
+        with:
+          ssh-signing-key: ${{ secrets.SSH_SIGNING_KEY }}
+          git-user-name: ${{ secrets.GIT_USER_NAME }}
+          git-user-email: ${{ secrets.GIT_USER_EMAIL }}
+      - name: Release
+        run: pnpm run "release:${VERSION}"
+        env:
+          VERSION: ${{ inputs.version }}
+      - name: git verify-commit
+        run: |
+          git verify-commit HEAD^1
+          git verify-commit HEAD
+      - name: git log
+        run: |
+          git log -n5 --oneline
+          git tag --sort=-creatordate
+      - name: git push (dry-run)
+        run: |
+          git push --dry-run origin "${REF_NAME}"
+          git push --dry-run --tags
+        env:
+          REF_NAME: ${{ github.ref_name }}
+      - name: git push
+        if: inputs.dry_run == false
+        run: |
+          git push origin "${REF_NAME}"
+          git push --tags
+        env:
+          REF_NAME: ${{ github.ref_name }}

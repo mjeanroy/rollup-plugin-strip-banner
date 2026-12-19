@@ -1,0 +1,85 @@
+##
+# The MIT License (MIT)
+#
+# Copyright (c) 2016-2026 Mickael Jeanroy
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+# THE SOFTWARE.
+##
+
+name: Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish (vX.Y.Z)"
+        required: true
+        type: string
+      dry_run:
+        description: "Dry run"
+        required: true
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: publish
+    permissions:
+      contents: read
+      id-token: write  # Required for OIDC
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: Checkout
+        with:
+          fetch-tags: true
+          persist-credentials: false
+          allow-unsafe-pr-checkout: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        name: Set up NodeJS
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+        name: Set up PNPM
+        with:
+          version: 12.23.0
+          node-version-file: false
+          install: false
+          cache: false
+      - name: Fetch all tags
+        run: |
+          git fetch --prune --unshallow --tags
+          git tag --list --sort=committerdate
+      - name: Checkout tag
+        run: |
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid version: $VERSION (expected vX.Y.Z)"; exit 1; }
+          git checkout "refs/tags/${VERSION}"
+          test -f dist/index.js || { echo "dist/index.js is missing in ${VERSION}"; exit 1; }
+          PKG_VERSION="v$(node -p "require('./package.json').version")"
+          [ "$PKG_VERSION" = "$VERSION" ] || { echo "package.json version ($PKG_VERSION) does not match ${VERSION}"; exit 1; }
+        env:
+          VERSION: ${{ inputs.version }}
+      - name: Publish (test)
+        run: pnpm stage publish --dry-run --no-git-checks
+      - name: Publish (staged)
+        if: inputs.dry_run == false
+        run: pnpm stage publish --no-git-checks --provenance
