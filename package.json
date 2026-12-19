@@ -59,7 +59,7 @@
     "jasmine-core": "7.1.0",
     "prettier": "3.10.3",
     "rimraf": "6.1.4",
-    "rollup": "4.70.2",
+    "rollup": "4.71.1",
     "tmp": "0.2.7",
     "typescript": "6.0.3"
   },
