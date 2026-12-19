@@ -43,7 +43,8 @@ Package manager is pnpm 12 (CI pins 12.23.0 through `pnpm/setup`, which installs
 
 - Every source file (including `scripts/` and tests) starts with the MIT license header block.
 - ESLint: airbnb-base, max line length 140, and `valid-jsdoc` is enforced — functions need JSDoc with `@param`/`@return` descriptions.
-- Commit messages follow Conventional Commits (`chore:`, `chore(ci):`, `chore(deps-dev):`, `fix:`, …); `pnpm run changelog` generates `CHANGELOG.md` from them. `release:` prefixes are reserved for the release tasks.
+- Commit messages follow Conventional Commits (`chore:`, `chore(ci):`, `chore(deps-dev):`, `fix:`, …). `release:` prefixes are reserved for the release tasks.
+- `CHANGELOG.md` is written by hand: one human-readable line per user-facing change, and a single "Dependency upgrades" line for any dependency bumps.
 - Code in `src/` ships to users: it is compiled for Node 14 and must work with every Rollup major from 1 to 4, so stick to plugin hooks and Node APIs those support. Newer Node APIs (e.g. `util.parseArgs`, Node ≥ 18.3) are fine in `scripts/` only.
 - Every code example in `README.md` must be valid and work as written with the currently supported Rollup version (correct option names, correct import/require of the plugin, runnable config). When changing the plugin's API or options, or touching the README, update the examples and check that they actually run (e.g. build `dist/`, then run `rollup -c` with the example config against it).
 - Any new option documented in `README.md` must state the plugin version that introduced it (e.g. "Since 3.2.0"). `package.json` holds the last released version (the release task bumps it at release time), so a new option ships in the *next* version, normally the next minor; ask if unsure which version it will be.
