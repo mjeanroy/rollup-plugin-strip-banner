@@ -59,7 +59,7 @@
     "rimraf": "6.1.5",
     "rollup": "4.71.1",
     "tmp": "0.2.7",
-    "typescript": "6.0.3"
+    "typescript": "7.1.2"
   },
   "engines": {
     "node": ">=10.0.0"
